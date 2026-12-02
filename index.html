@@ -188,5 +188,14 @@ txt(document.getElementById('name').value,245,111,20);txt(document.getElementByI
 let totalMins=0,daysWorked=0;for(let i=1;i<=n;i++){let d=new Date(yy,mm-1,i),a=document.getElementById('a'+i).value,e=document.getElementById('e'+i).value,r=document.getElementById('r'+i).value.trim(),u=document.getElementById('u'+i).checked,k=document.getElementById('k'+i).checked,y=255+(i-1)*24.8;if(u)txt('X',808,y,15);if(k)txt('X',842,y,15);if(!u&&!k&&(a||e||r)){daysWorked++;if(a)txt(a,192,y,19);if(e)txt(e,257,y,19);if(r)txt(r,440,y,18,'center');let mins=0;if(a&&e){let [ah,am]=a.split(':').map(Number),[eh,em]=e.split(':').map(Number);mins=eh*60+em-ah*60-am;if(mins<0)mins+=1440;totalMins+=mins;txt(String(Math.floor(mins/60))+':'+String(mins%60).padStart(2,'0'),625,y,19)}txt('5,11 €',760,y,18)}}
 let hours=Math.floor(totalMins/60),minutes=totalMins%60;txt(hours+':'+String(minutes).padStart(2,'0'),690,1005,19);txt((daysWorked*5.11).toFixed(2).replace('.',',')+' €',760,1005,18);
 document.getElementById('printArea').classList.remove('hidden');window.print();setTimeout(()=>document.getElementById('printArea').classList.add('hidden'),1200)}
-if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(err=>console.warn("Offline-Speicherung nicht verfügbar:",err)));}
+if("serviceWorker" in navigator){
+  window.addEventListener("load", async () => {
+    try {
+      const registration = await navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" });
+      await registration.update();
+    } catch (err) {
+      console.warn("Offline-Speicherung nicht verfügbar:", err);
+    }
+  });
+}
 </script></body></html>
