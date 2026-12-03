@@ -1,4 +1,4 @@
-const CACHE_NAME = "spesen-app-v2";
+content = '''const CACHE_NAME = "spesen-app-v2";
 
 const ASSETS = [
   "./",
@@ -20,10 +20,9 @@ self.addEventListener("activate", event => {
   event.waitUntil(
     caches.keys()
       .then(keys => Promise.all(
-        keys.filter(key =>
-          key.startsWith("spesen-app-") &&
-          key !== CACHE_NAME
-        ).map(key => caches.delete(key))
+        keys
+          .filter(key => key.startsWith("spesen-app-") && key !== CACHE_NAME)
+          .map(key => caches.delete(key))
       ))
       .then(() => self.clients.claim())
   );
@@ -34,6 +33,7 @@ self.addEventListener("fetch", event => {
 
   const url = new URL(event.request.url);
   const isAppPage =
+    event.request.mode === "navigate" ||
     url.pathname.endsWith("/") ||
     url.pathname.endsWith("/index.html");
 
@@ -43,12 +43,32 @@ self.addEventListener("fetch", event => {
         .then(response => {
           if (response.ok) {
             const copy = response.clone();
-            caches.open(CACHE_NAME)
-              .then(cache => cache.put(event.request, copy));
+            caches.open(CACHE_NAME).then(cache => cache.put(event.request, copy));
           }
           return response;
         })
-        .catch(() => caches.match(event.request))
+        .catch(() =>
+          caches.match(event.request).then(cached => cached || caches.match("./index.html"))
+        )
     );
+    return;
   }
+
+  event.respondWith(
+    caches.match(event.request).then(cached => {
+      if (cached) return cached;
+      return fetch(event.request).then(response => {
+        if (response.ok && url.origin === self.location.origin) {
+          const copy = response.clone();
+          caches.open(CACHE_NAME).then(cache => cache.put(event.request, copy));
+        }
+        return response;
+      });
+    })
+  );
 });
+'''
+path = "/mnt/data/sw_neu.js"
+with open(path, "w", encoding="utf-8") as f:
+    f.write(content)
+print(f"Erstellt: {path}")
